@@ -18,13 +18,14 @@ func (a *App) openHelp() {
 }
 
 // appMenu is the menu of the main window, the way each system does it. On macOS that is the application menu (About,
-// Hide, Quit) plus File, Edit and Window. On Windows and Linux there are File, Edit and Help menus (mormiView Help, with F1, and About mormiView are in Help; macOS has a Help menu of its own after Window). About opens a
+// Check for Updates, Hide, Quit) plus File, Edit and Window. On Windows and Linux there are File, Edit and Help menus (mormiView Help, with F1, Check for Updates and About mormiView are in Help; macOS has a Help menu of its own after Window). About opens a
 // window of its own, so that it can have real links (the system's message boxes cannot).
 func appMenu(app *App) *menu.Menu {
 	m := menu.NewMenu()
 	if runtime.GOOS == "darwin" {
 		appMenu := m.AddSubmenu("mormiView")
 		appMenu.AddText("About mormiView", nil, func(*menu.CallbackData) { app.showAbout() })
+		appMenu.AddText("Check for Updates…", nil, func(*menu.CallbackData) { app.checkForUpdates() }) // (update.go)
 		appMenu.AddSeparator()
 		appMenu.AddText("Hide mormiView", keys.CmdOrCtrl("h"), func(*menu.CallbackData) { wruntime.Hide(app.ctx) })
 		appMenu.AddSeparator()
@@ -47,6 +48,7 @@ func appMenu(app *App) *menu.Menu {
 	aiMenu(app, m)
 	help := m.AddSubmenu("Help")
 	help.AddText("mormiView Help", keys.Key("f1"), func(*menu.CallbackData) { app.openHelp() })
+	help.AddText("Check for Updates…", nil, func(*menu.CallbackData) { app.checkForUpdates() }) // (update.go)
 	help.AddSeparator()
 	help.AddText("About mormiView", nil, func(*menu.CallbackData) { app.showAbout() })
 	return m
