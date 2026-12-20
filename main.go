@@ -92,7 +92,7 @@ func main() {
 		OnDomReady: func(context.Context) { trace("dom ready"); app.reveal() },
 		OnShutdown: app.shutdown,
 		OnBeforeClose: func(context.Context) bool {
-			if !app.discardOK("close the window") {
+			if !app.quittingForUpdate() && !app.discardOK("close the window") { // (Check for Updates asked already)
 				return true // the window stays open
 			}
 			app.SaveWindow()

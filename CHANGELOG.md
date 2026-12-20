@@ -3,6 +3,13 @@
 All notable changes to mcView are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the [releases](https://github.com/mormitech/mcview/releases).
 
+## 0.59.0 – 2026-12-20
+
+### Added
+
+- Check for Updates, as in mormiCommander: *mormiView → Check for Updates…* on macOS, *Help → Check for Updates…* on Windows and Linux. It asks GitHub for the latest release only when chosen. When a newer one is out, **Install and Restart** downloads the package for this computer, checks it against the release's SHA256SUMS.txt, swaps it in for the running copy (the .app on macOS, the silent installer on Windows, the program file of a tar.gz copy on Linux) and starts it; unsaved changes are asked about first. Copies it cannot replace get the releases page.
+- Releases publish SHA256SUMS.txt with the checksums of every package.
+
 ## 0.58.1 – 2026-11-10
 
 ### Changed

@@ -211,6 +211,13 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # The checksums of the very files that are uploaded: Check for Updates (update.go) checks a download against them
+      # before it installs anything.
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |

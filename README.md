@@ -104,6 +104,7 @@ The sample picture is a free (CC0) photo from Unsplash, via Wikimedia Commons. T
 - **Open with… offers mormiView.** [See below](#open-with). No code signing needed.
 - **One window, three systems.** The same code builds for macOS, Windows and Linux; the window is cut down to 90% of the screen at start and its place is remembered.
 - **An About window and a Help menu.** *mormiView → About mormiView* on macOS, *Help → About mormiView* on Windows and Linux; *Help → mormiView Help* opens the manual.
+- **Check for Updates.** *mormiView → Check for Updates…* (macOS) or *Help → Check for Updates…* asks GitHub for the latest release, only when chosen; **Install and Restart** downloads it, checks it against the release's SHA256SUMS.txt, swaps it in and starts it.
 - **Follows your system.** Light or dark mode.
 - **Tooltips.** Everything with a hint shows it after a second in a small bubble.
 - **Tests and CI.** Builds, vets and tests on macOS, Windows and Linux, and packages the app on a release tag.

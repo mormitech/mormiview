@@ -182,6 +182,10 @@ Claude can use mormiView's picture tools and web search and fetch, and nothing e
 - **Closing** a picture with changes asks **Save**, **Discard** or **Cancel**: **Ctrl+W**, **Esc Esc**, the **✕**, going to another picture, or closing the window. **File → Close Image** (Ctrl+Shift+W) closes just the picture.
 - **D** (*File → Delete Image…*) asks, then deletes the file and shows the next picture. On a Mac the file goes to the Trash; on Windows and Linux it is deleted for good. The menu item is greyed out for a picture that has no file.
 
+## Updates
+
+*mormiView → Check for Updates…* on macOS, *Help → Check for Updates…* on Windows and Linux, asks GitHub for the latest release; mormiView goes online for this only when you choose the command. When a newer version is out, **Install and Restart** downloads it, checks it against the release's checksums, puts it in place of the running copy and opens it again (changes that are not saved are asked about first). Other open mormiView windows keep the old version until you close them. A copy that mormiView cannot replace itself (in a folder you cannot write to, from the Windows zip, or from a Linux .deb or .rpm) gets a button for the releases page instead.
+
 ---
 
 ## All the keys
