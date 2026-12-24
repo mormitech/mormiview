@@ -3,10 +3,11 @@
 All notable changes to mcView are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the [releases](https://github.com/mormitech/mcview/releases).
 
-## 0.59.1 – 2026-12-24
+## 0.60.0 – 2026-12-24
 
 ### Changed
 
+- A new app icon, made like mormiCommander's and mormiAmp's: a photo with an orange sky, violet hills and a light grey border, a yellow pencil drawing on it, on an apricot tile, with the mormitech marmot in the lower-right corner. It is also the icon of the picture files mormiView opens on macOS, and the Windows and Linux icon. Its source is build/icon-source/mormiview-icon.svg.
 - Check for updates is in the Help menu on every system now, macOS too (it was in the mormiView menu there), and its menu item, dialogs and buttons are worded as in mormiCommander: *Check for updates*, **Install and restart**, **Release notes**, **Not now**, **Open the releases page**.
 
 ### Added
