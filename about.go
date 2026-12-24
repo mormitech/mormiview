@@ -18,14 +18,14 @@ func (a *App) openHelp() {
 }
 
 // appMenu is the menu of the main window, the way each system does it. On macOS that is the application menu (About,
-// Check for Updates, Hide, Quit) plus File, Edit and Window. On Windows and Linux there are File, Edit and Help menus (mormiView Help, with F1, Check for Updates and About mormiView are in Help; macOS has a Help menu of its own after Window). About opens a
+// Hide, Quit) plus File, Edit and Window. On Windows and Linux there are File, Edit and Help menus (mormiView Help, with F1, and About mormiView are in Help;
+// macOS has a Help menu of its own after Window). Check for updates and its weekly reminder are in Help on every system, as in mormiCommander. About opens a
 // window of its own, so that it can have real links (the system's message boxes cannot).
 func appMenu(app *App) *menu.Menu {
 	m := menu.NewMenu()
 	if runtime.GOOS == "darwin" {
 		appMenu := m.AddSubmenu("mormiView")
 		appMenu.AddText("About mormiView", nil, func(*menu.CallbackData) { app.showAbout() })
-		appMenu.AddText("Check for Updates…", nil, func(*menu.CallbackData) { app.checkForUpdates() }) // (update.go)
 		appMenu.AddSeparator()
 		appMenu.AddText("Hide mormiView", keys.CmdOrCtrl("h"), func(*menu.CallbackData) { wruntime.Hide(app.ctx) })
 		appMenu.AddSeparator()
@@ -38,7 +38,9 @@ func appMenu(app *App) *menu.Menu {
 		m.Append(menu.WindowMenu())
 		// the last menu, where macOS has it. Its title ends in a zero-width space: macOS puts its own Search field into a menu called
 		// exactly "Help" (it looks through the menus, and only mormiView Help would be found).
-		m.AddSubmenu("Help\u200b").AddText("mormiView Help", nil, func(*menu.CallbackData) { app.openHelp() })
+		help := m.AddSubmenu("Help\u200b")
+		help.AddText("mormiView Help", nil, func(*menu.CallbackData) { app.openHelp() })
+		updateItems(app, help)
 		return m
 	}
 	fileMenu(app, m)
@@ -48,7 +50,7 @@ func appMenu(app *App) *menu.Menu {
 	aiMenu(app, m)
 	help := m.AddSubmenu("Help")
 	help.AddText("mormiView Help", keys.Key("f1"), func(*menu.CallbackData) { app.openHelp() })
-	help.AddText("Check for Updates…", nil, func(*menu.CallbackData) { app.checkForUpdates() }) // (update.go)
+	updateItems(app, help)
 	help.AddSeparator()
 	help.AddText("About mormiView", nil, func(*menu.CallbackData) { app.showAbout() })
 	return m

@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"mormiview/internal/update"
 )
@@ -124,5 +125,23 @@ func TestReleaseHasUpdateFiles(t *testing.T) {
 	iss, _ := os.ReadFile(filepath.Join("packaging", "windows", "installer.iss"))
 	if !strings.Contains(string(iss), "OutputBaseFilename=mormiview-setup-__VERSION__-windows-x64") {
 		t.Error("the installer's file name is not the one update.PackageName looks for")
+	}
+}
+
+func TestRemindDue(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	for _, c := range []struct {
+		p    updatePrefs
+		want bool
+	}{
+		{updatePrefs{}, false},
+		{updatePrefs{Remind: true}, true},
+		{updatePrefs{Remind: true, Asked: now.Add(-6 * 24 * time.Hour).Unix()}, false},
+		{updatePrefs{Remind: true, Asked: now.Add(-7 * 24 * time.Hour).Unix()}, true},
+		{updatePrefs{Remind: false, Asked: 1}, false},
+	} {
+		if got := remindDue(c.p, now); got != c.want {
+			t.Errorf("remindDue(%+v) = %v, want %v", c.p, got, c.want)
+		}
 	}
 }

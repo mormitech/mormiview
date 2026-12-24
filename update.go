@@ -1,6 +1,6 @@
 package main
 
-// Check for Updates… (the mormiView menu on macOS, Help on Windows and Linux), the same feature as mormiCommander's.
+// Check for updates (Help, on every system), the same feature as mormiCommander's.
 // Only when the user chooses the command, the app asks GitHub for the latest published release of mormitech/mormiview
 // (internal/update) and says what it found. If there is a newer version, the user may have it downloaded and installed;
 // nothing is downloaded or installed without that second choice, and nothing goes online in the background.
@@ -226,7 +226,7 @@ func (a *App) checkForUpdates() {
 
 // runUpdateCheck asks, downloads and stages; true when an update is ready and the app should quit.
 func (a *App) runUpdateCheck() bool {
-	const title = "Check for Updates"
+	const title = "Check for updates"
 	a.updateProgress("Checking for updates…")
 	info, rel, err := checkUpdate()
 	a.updateProgress("")
@@ -243,13 +243,13 @@ func (a *App) runUpdateCheck() bool {
 		a.offerPage(title, avail+"\n\n"+info.Why+" Download it from the releases page.", info.Page)
 		return false
 	}
-	switch a.updateAsk(wruntime.QuestionDialog, "Update Available",
+	switch a.updateAsk(wruntime.QuestionDialog, "Update available",
 		avail+"\n\nDownload and install it now? This window closes and opens again with the new version; other mormiView windows keep the old one until they are closed.",
-		"Install and Restart", "Not Now", "Release Notes") {
-	case "Release Notes":
+		"Install and restart", "Not now", "Release notes") {
+	case "Release notes":
 		a.openURL(info.Page)
 		return false
-	case "Install and Restart":
+	case "Install and restart":
 	default:
 		return false
 	}
@@ -287,7 +287,7 @@ func (a *App) updateProgress(s string) {
 
 // offerPage says what went wrong (or why the app cannot install) and offers the releases page.
 func (a *App) offerPage(title, msg, page string) {
-	if a.updateAsk(wruntime.WarningDialog, title, msg, "Open Releases Page", "Close", "") == "Open Releases Page" {
+	if a.updateAsk(wruntime.WarningDialog, title, msg, "Open the releases page", "Close", "") == "Open the releases page" {
 		a.openURL(page)
 	}
 }
