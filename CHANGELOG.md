@@ -3,6 +3,20 @@
 All notable changes to mcView are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the [releases](https://github.com/mormitech/mcview/releases).
 
+## 0.59.1 – 2026-12-24
+
+### Changed
+
+- Check for updates is in the Help menu on every system now, macOS too (it was in the mormiView menu there), and its menu item, dialogs and buttons are worded as in mormiCommander: *Check for updates*, **Install and restart**, **Release notes**, **Not now**, **Open the releases page**.
+
+### Added
+
+- *Help → Remind me to check weekly*, off at first, as in mormiCommander: once a week, when a window opens, it asks whether to check for updates now. It does not go online by itself; only **Check now** asks GitHub.
+
+### Fixed
+
+- Windows: the update helper no longer opens stray console windows, and it waits for mormiView to quit before it runs the installer (a hidden console instead of a detached process, as fixed in mormiCommander 0.23.1).
+
 ## 0.59.0 – 2026-12-20
 
 ### Added

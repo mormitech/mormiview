@@ -174,6 +174,8 @@ mormiView has no accounts, ads or telemetry. The chat is the one place where a p
 
 Claude can use mormiView's picture tools and web search and fetch, and nothing else: no files, no shell. The **AI** menu turns the web off. It reaches the picture through a private connection inside the window that no other program can use.
 
+*Help → Check for updates* goes online only when you choose it: it asks GitHub's API (api.github.com/repos/mormitech/mormiview/releases/latest) which release is the latest, with no data about you, only the app's name as its User-Agent. If you then choose **Install and restart**, it downloads that release's SHA256SUMS.txt and the package for your system from GitHub, checks the package against the checksum and installs it. Nothing else is fetched. The weekly reminder only asks whether to check; it sends nothing by itself.
+
 ---
 
 ## Saving, closing, deleting
@@ -184,7 +186,9 @@ Claude can use mormiView's picture tools and web search and fetch, and nothing e
 
 ## Updates
 
-*mormiView → Check for Updates…* on macOS, *Help → Check for Updates…* on Windows and Linux, asks GitHub for the latest release; mormiView goes online for this only when you choose the command. When a newer version is out, **Install and Restart** downloads it, checks it against the release's checksums, puts it in place of the running copy and opens it again (changes that are not saved are asked about first). Other open mormiView windows keep the old version until you close them. A copy that mormiView cannot replace itself (in a folder you cannot write to, from the Windows zip, or from a Linux .deb or .rpm) gets a button for the releases page instead.
+*Help → Check for updates* asks GitHub for the latest release; mormiView goes online for this only when you choose the command. When a newer version is out, **Install and restart** downloads it, checks it against the release's checksums, puts it in place of the running copy and opens it again (changes that are not saved are asked about first). **Release notes** opens the release's page in the browser. Other open mormiView windows keep the old version until you close them. A copy that mormiView cannot replace itself (in a folder you cannot write to, from the Windows zip, or from a Linux .deb or .rpm) gets a button for the releases page instead.
+
+*Help → Remind me to check weekly* (off at first) asks once a week, when a window opens, whether to check now. It sends nothing by itself: only **Check now** asks GitHub.
 
 ---
 

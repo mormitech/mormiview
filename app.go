@@ -110,6 +110,7 @@ func (a *App) startup(ctx context.Context) {
 			fmt.Fprintln(os.Stderr, "mormiview: control mode on", addr)
 		}
 	}
+	go a.remindUpdates() // the weekly reminder, when it is on (update_remind.go)
 }
 
 // reveal shows the window and the app. It is called at several steps of the start, because it is a race with macOS (see startup).
