@@ -38,8 +38,8 @@ The sample picture is a free (CC0) photo from Unsplash, via Wikimedia Commons. T
 
 ### Viewing
 
-- **Shows pictures.** JPEG, PNG, GIF, BMP, WebP, ICO, SVG, AVIF and TIFF (AVIF and WebP need a web view that has them; TIFF is
-  decoded by mormiView itself, so it also works on Windows and Linux).
+- **Shows pictures.** JPEG, PNG, GIF, BMP, WebP, ICO, SVG, AVIF, TIFF and HEIC, the photos of iPhones (AVIF and WebP need a web view that has them; TIFF and HEIC are
+  decoded by mormiView itself, so they also work on Windows and Linux).
 - **Zoom modes** on the keys **1** to **4**, as in IrfanView; the mode stays when you go to another picture and until you quit (a new window starts in **2**):
   **1** original size (100%, however small or big), **2** fit the window with a margin (85%; small pictures stay 100%), **3** fit every picture to
   the window borders, keeping its proportions, **4** stretch every picture to the window borders, **5** zoom until the side edges touch the window (the top and bottom may go over), **6** zoom until the top and bottom edges touch it (the sides may go over). **+** and **-** zoom, a mouse wheel zooms, dragging

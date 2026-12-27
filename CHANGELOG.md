@@ -3,6 +3,16 @@
 All notable changes to mcView are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the [releases](https://github.com/mormitech/mcview/releases).
 
+## 0.61.0 – 2026-12-27
+
+### Added
+
+- mormiView opens HEIC photos (.heic and .heif, what iPhones take) on every system and in the web version. It decodes them itself, so the pixel readout, copying, drawing and all the other edits work on them too. They are shown turned the right way and in their own colors (Display P3), and the arrow keys stop at them. A changed one is saved as PNG, JPEG, GIF, BMP or TIFF; mormiView does not write HEIC. A HEIC photo that is wrongly called .jpg opens as well.
+
+### Fixed
+
+- A photo that is placed over a picture by the chat, or that comes from Image Capture, is turned the way its EXIF orientation says.
+
 ## 0.60.0 – 2026-12-24
 
 ### Changed

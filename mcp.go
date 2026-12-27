@@ -15,7 +15,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 
@@ -168,14 +167,9 @@ func (a *App) originalPixels(turn int) (*image.NRGBA, error) {
 		return nil, err
 	}
 	defer f.Close()
-	img, _, err := image.Decode(f)
+	img, orient, err := decodePicture(f)
 	if err != nil {
 		return nil, fmt.Errorf("the original cannot be read: %v", err)
-	}
-	orient := 1
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".jpg", ".jpeg", ".jpe", ".jfif":
-		orient = exifOrientation(path)
 	}
 	return turnImage(shownImage(pixelCache{img: img, orient: orient}), turn), nil
 }

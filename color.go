@@ -15,7 +15,7 @@ import (
 // decoded, and the screen shows the same colors before and after an edit.
 
 // colorChunks returns the PNG chunks (complete, with length and CRC) that tell the color space of the picture in a file: iCCP, sRGB,
-// gAMA, cHRM and cICP of a PNG, or an iCCP made from the ICC profile of a JPEG or a WebP. Nothing is returned for a file without one.
+// gAMA, cHRM and cICP of a PNG, or an iCCP made from the ICC profile of a JPEG, a WebP or a HEIC. Nothing is returned for a file without one.
 func colorChunks(path string) [][]byte {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -28,6 +28,8 @@ func colorChunks(path string) [][]byte {
 		return iccChunk(jpegProfile(b))
 	case len(b) > 12 && string(b[:4]) == "RIFF" && string(b[8:12]) == "WEBP" && strings.EqualFold(path[strings.LastIndex(path, ".")+1:], "webp"):
 		return iccChunk(webpProfile(b))
+	case isHEIC(b):
+		return heicColorChunks(path)
 	}
 	return nil
 }

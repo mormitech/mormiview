@@ -166,7 +166,7 @@ func (a *App) shownPixels(rot int) (*image.NRGBA, error) {
 		return nil, err
 	}
 	if source != "go" {
-		return nil, fmt.Errorf("mormiView cannot change %s: it can only paste into JPEG, PNG, GIF, BMP, WebP and TIFF images", a.current().Name)
+		return nil, fmt.Errorf("mormiView cannot change %s: it can only paste into JPEG, PNG, GIF, BMP, WebP, TIFF and HEIC images", a.current().Name)
 	}
 	return turnImage(shownImage(pc), rot), nil
 }

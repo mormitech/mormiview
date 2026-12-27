@@ -181,10 +181,11 @@ func placePicture(base *image.NRGBA, sp transformSpec) (*image.NRGBA, error) {
 		return nil, err
 	}
 	defer f.Close()
-	img, _, err := image.Decode(f)
+	img, orient, err := decodePicture(f)
 	if err != nil {
 		return nil, fmt.Errorf("the image cannot be read: %v", err)
 	}
+	img = shownImage(pixelCache{img: img, orient: orient})
 	b := img.Bounds()
 	w, h := b.Dx(), b.Dy()
 	if sp.Scale > 0 && sp.Scale != 1 {

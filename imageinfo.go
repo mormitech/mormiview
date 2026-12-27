@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// The chat's image_info tool: what the picture is (its file name without the folder, its type and size, the EXIF block of a JPEG), and what is in it
+// The chat's image_info tool: what the picture is (its file name without the folder, its type and size, the EXIF block of a JPEG or HEIC), and what is in it
 // (how the colors are used). It reads the picture as it is in the window now, with the changes made so far.
 
 // imageInfoCommand answers the control command "imageinfo".
@@ -34,7 +34,11 @@ func (a *App) imageInfoCommand(m map[string]any) (map[string]any, error) {
 		}
 		file["type"] = strings.ToLower(strings.TrimPrefix(filepath.Ext(cur.Path), "."))
 		if b := readHead(cur.Path, 256*1024); b != nil {
-			if ex := readExif(b); len(ex) > 0 {
+			ex := readExif(b)
+			if isHEIC(b) {
+				ex = heicExif(cur.Path)
+			}
+			if len(ex) > 0 {
 				out["exif"] = ex
 			}
 		}
