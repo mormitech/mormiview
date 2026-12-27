@@ -62,6 +62,8 @@ Root: HKCU; Subkey: "Software\Classes\.svg\OpenWithProgids"; ValueType: string; 
 Root: HKCU; Subkey: "Software\Classes\.avif\OpenWithProgids"; ValueType: string; ValueName: "mormiview.Picture"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.tif\OpenWithProgids"; ValueType: string; ValueName: "mormiview.Picture"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\.tiff\OpenWithProgids"; ValueType: string; ValueName: "mormiview.Picture"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.heic\OpenWithProgids"; ValueType: string; ValueName: "mormiview.Picture"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\.heif\OpenWithProgids"; ValueType: string; ValueName: "mormiview.Picture"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".jpg"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".jpeg"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".jpe"; ValueData: ""
@@ -75,6 +77,8 @@ Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"
 Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".avif"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".tif"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".tiff"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".heic"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\Applications\mormiview.exe\SupportedTypes"; ValueType: string; ValueName: ".heif"; ValueData: ""
 Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".jpg"; ValueData: "mormiview.Picture"
 Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".jpeg"; ValueData: "mormiview.Picture"
 Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".jpe"; ValueData: "mormiview.Picture"
@@ -88,6 +92,8 @@ Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"
 Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".avif"; ValueData: "mormiview.Picture"
 Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tif"; ValueData: "mormiview.Picture"
 Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".tiff"; ValueData: "mormiview.Picture"
+Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".heic"; ValueData: "mormiview.Picture"
+Root: HKCU; Subkey: "Software\Mormitech\mormiView\Capabilities\FileAssociations"; ValueType: string; ValueName: ".heif"; ValueData: "mormiview.Picture"
 
 [Icons]
 Name: "{autoprograms}\mormiView"; Filename: "{app}\mormiview.exe"

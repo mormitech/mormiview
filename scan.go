@@ -51,10 +51,10 @@ func (a *App) ScanImage() error {
 				wruntime.WindowShow(a.ctx)
 			}
 			if f, err := os.Open(path); err == nil {
-				img, _, derr := image.Decode(f)
+				img, orient, derr := decodePicture(f)
 				f.Close()
 				if derr == nil {
-					return a.setScan(img, path)
+					return a.setScan(shownImage(pixelCache{img: img, orient: orient}), path)
 				}
 			}
 			return a.setImage(path) // (a type that is not decoded here)

@@ -13,7 +13,7 @@
   "info": {
     "companyName": "Mormitech",
     "productName": "mormiView",
-    "productVersion": "0.60.0",
+    "productVersion": "0.61.0",
     "copyright": "Copyright (c) 2026 mormiView contributors",
     "comments": "Picture viewer.",
     "fileAssociations": [
@@ -29,7 +29,9 @@
       {"ext": "svg", "name": "SVG picture", "description": "SVG picture", "iconName": "iconfile", "role": "Viewer"},
       {"ext": "avif", "name": "AVIF picture", "description": "AVIF picture", "iconName": "iconfile", "role": "Viewer"},
       {"ext": "tif", "name": "TIFF picture", "description": "TIFF picture", "iconName": "iconfile", "role": "Viewer"},
-      {"ext": "tiff", "name": "TIFF picture", "description": "TIFF picture", "iconName": "iconfile", "role": "Viewer"}
+      {"ext": "tiff", "name": "TIFF picture", "description": "TIFF picture", "iconName": "iconfile", "role": "Viewer"},
+      {"ext": "heic", "name": "HEIC picture", "description": "HEIC picture", "iconName": "iconfile", "role": "Viewer"},
+      {"ext": "heif", "name": "HEIC picture", "description": "HEIC picture", "iconName": "iconfile", "role": "Viewer"}
     ]
   }
 }

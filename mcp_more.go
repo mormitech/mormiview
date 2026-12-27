@@ -39,7 +39,7 @@ func moreTools() []toolDef {
 			"angle": prop("number", "degrees clockwise (negative: counter-clockwise)"), "bg": prop("string", "Color of the new corners"), "crop": prop("boolean", "Keep the size of the image (default false)"), "snapshot": pSnap})},
 		{"flip_image", "Mirrors the image: horizontal (left to right) and/or vertical (top to bottom). One step of the history.", schema(nil, map[string]any{
 			"horizontal": prop("boolean", "Mirror left to right"), "vertical": prop("boolean", "Mirror top to bottom"), "snapshot": pSnap})},
-		{"place_image", "Lays an image from a file (png, jpg, gif, bmp, tif, webp) over this image, its top left corner at (x, y), optionally scaled and see-through (a logo, a watermark, a sticker). What hangs over the edge is cut off. One step of the history.", schema([]string{"path", "x", "y"}, map[string]any{
+		{"place_image", "Lays an image from a file (png, jpg, gif, bmp, tif, webp, heic) over this image, its top left corner at (x, y), optionally scaled and see-through (a logo, a watermark, a sticker). What hangs over the edge is cut off. One step of the history.", schema([]string{"path", "x", "y"}, map[string]any{
 			"path": prop("string", "Full path of the image file"), "x": pX, "y": pY, "scale": prop("number", "1 = the size it has"), "w": prop("integer", "or the width to scale it to (the height follows)"), "h": prop("integer", "or the height (the width follows)"),
 			"opacity": pOpacity, "snapshot": pSnap})},
 		{"draw_polygon", "Draws a polygon through the points (closed): an outline, or filled with fill_color (also with the outline). Good for arrows, stars, tails, any shape. Can be see-through (opacity) and have a shadow.", schema([]string{"polygon"}, map[string]any{

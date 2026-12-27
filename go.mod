@@ -3,6 +3,7 @@ module mormiview
 go 1.26.0
 
 require (
+	github.com/gen2brain/h265 v0.3.4
 	github.com/wailsapp/wails/v2 v2.17.0
 	golang.org/x/image v0.47.0
 	golang.org/x/sys v0.49.0

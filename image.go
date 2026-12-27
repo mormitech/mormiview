@@ -15,7 +15,7 @@ import (
 )
 
 // imageTypes are the file types mormiView opens, with the type each is served as. The web view shows all of them itself,
-// except TIFF, which Go decodes and hands over as PNG (WebKit shows TIFF, WebView2 and WebKitGTK do not). The same list is in
+// except TIFF and HEIC, which Go decodes and hands over as PNG (WebKit shows them, WebView2 and WebKitGTK do not). The same list is in
 // wails.json (macOS), packaging/windows/installer.iss and packaging/linux/mormiview.desktop; a test keeps them equal.
 var imageTypes = map[string]string{
 	".jpg":  "image/jpeg",
@@ -31,6 +31,8 @@ var imageTypes = map[string]string{
 	".avif": "image/avif",
 	".tif":  "image/tiff",
 	".tiff": "image/tiff",
+	".heic": "image/heic",
+	".heif": "image/heif",
 }
 
 // canAlpha is whether a picture of this file name can have transparent pixels (a picture without a file, from the clipboard, can).
@@ -69,7 +71,7 @@ type ImageInfo struct {
 	// Modified: what is shown is not what the file holds (something was pasted into it, or it is a picture from the clipboard that has no
 	// file yet); the name then has a * after it.
 	Modified bool `json:"modified"`
-	// CanAlpha: the type can have transparent pixels (PNG, GIF, WebP, TIFF, ICO, SVG, AVIF, or a picture from the clipboard); what a lifted part leaves
+	// CanAlpha: the type can have transparent pixels (PNG, GIF, WebP, TIFF, ICO, SVG, AVIF, HEIC, or a picture from the clipboard); what a lifted part leaves
 	// behind is then transparent, not white.
 	CanAlpha bool `json:"canAlpha"`
 	// Note: what the chat panel's tools tell the model about the last retouch (a seam report, a warning); empty otherwise.
@@ -214,6 +216,17 @@ func (a *App) imageHandler() http.Handler {
 			w.Header().Set("Content-Type", "image/png")
 			png.Encode(w, img)
 			return
+		}
+		if isHEICFile(path) { // (one that Go cannot decode goes out as it is: WebKit may show it)
+			if pc, source, err := a.decoded(); err == nil && source == "go" {
+				var b bytes.Buffer
+				// not compressed: it only goes to the web view, and compressing takes longer than decoding the photo
+				if (&png.Encoder{CompressionLevel: png.NoCompression}).Encode(&b, shownImage(pc)) == nil {
+					w.Header().Set("Content-Type", "image/png")
+					w.Write(withChunks(b.Bytes(), colorChunks(path)))
+					return
+				}
+			}
 		}
 		fi, err := f.Stat()
 		if err != nil {

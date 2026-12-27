@@ -46,7 +46,7 @@ type Pixel struct {
 
 // PreparePixels decodes the picture of this window for PixelAt, and says where the readout gets its values:
 //
-//	"go"      from the decoded file (JPEG, PNG, GIF, BMP, WebP, TIFF)
+//	"go"      from the decoded file (JPEG, PNG, GIF, BMP, WebP, TIFF, HEIC)
 //	"browser" Go cannot decode this type (AVIF, SVG, ICO): the UI reads the pixel from what the web view drew
 //
 // A picture too big to decode is an error.
@@ -84,13 +84,9 @@ func (a *App) decoded() (pixelCache, string, error) {
 		return pixelCache{}, "", err
 	}
 	trace("decoding pixels %dx%d", cfg.Width, cfg.Height)
-	img, _, err := image.Decode(f)
+	img, orient, err := decodePicture(f)
 	if err != nil {
 		return pixelCache{}, "browser", nil
-	}
-	orient := 1
-	if ext := strings.ToLower(filepath.Ext(cur.Path)); ext == ".jpg" || ext == ".jpeg" || ext == ".jpe" || ext == ".jfif" {
-		orient = exifOrientation(cur.Path)
 	}
 	pc = pixelCache{seq: seq, img: img, orient: orient}
 	a.mu.Lock()

@@ -28,7 +28,7 @@ A window with no picture offers big buttons: **Open file…** (**O**), **Open fr
 
 ## Looking at pictures
 
-mormiView shows JPEG, PNG, GIF, BMP, WebP, ICO, SVG, AVIF and TIFF.
+mormiView shows JPEG, PNG, GIF, BMP, WebP, ICO, SVG, AVIF, TIFF and HEIC (the photos of iPhones). A changed HEIC photo is saved as another type, PNG unless you choose one.
 
 ### Zoom
 

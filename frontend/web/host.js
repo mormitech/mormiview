@@ -12,7 +12,7 @@ import {messageDialog, saveDialog, pickerDialog} from '../src/dialogs.js';
 import {zip} from './zip.js';
 
 const MAC = navigator.platform.startsWith('Mac');
-export const IMAGE_EXTS = ['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.gif', '.bmp', '.webp', '.ico', '.svg', '.avif', '.tif', '.tiff'];
+export const IMAGE_EXTS = ['.jpg', '.jpeg', '.jpe', '.jfif', '.png', '.gif', '.bmp', '.webp', '.ico', '.svg', '.avif', '.tif', '.tiff', '.heic', '.heif'];
 const isImageName = (n) => IMAGE_EXTS.some((e) => n.toLowerCase().endsWith(e));
 
 // ---- Events --------------------------------------------------------------------------------------------------------------------
