@@ -116,11 +116,8 @@ func (a *App) startup(ctx context.Context) {
 }
 
 // reveal shows the window and the app. It is called at several steps of the start, because it is a race with macOS (see startup).
-//
-// Not on Windows: there Wails shows the window by itself once the page is loaded, and showing it before that moved the focus to a web view that
-// was not ready for it, which ended the program at once (about one start in twenty).
 func (a *App) reveal() {
-	if a.ctx == nil || a.mode != "" || runtime.GOOS == "windows" {
+	if a.ctx == nil || a.mode != "" {
 		return
 	}
 	wruntime.WindowShow(a.ctx)
