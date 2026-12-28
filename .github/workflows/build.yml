@@ -192,6 +192,66 @@ jobs:
           if (Test-Path $lnk) { throw 'Start menu entry left after uninstall' }
           if (Test-Path 'HKCU:\Software\Classes\Applications\mormiview.exe') { throw 'Open with entry left after uninstall' }
           Write-Host 'install, start and uninstall all work'
+      # Check for updates, for real: an old copy (version 0.0.1, built with the tag updatetest so that it asks a server on this computer
+      # instead of GitHub) updates itself to the packages made above. The old window has to close, the new version has to run, other
+      # windows have to stay, and no console window and no web page may show (see update.go).
+      - name: Build an old copy for the update tests
+        shell: bash
+        run: |
+          mkdir -p updtest
+          if [ "$RUNNER_OS" = macOS ]; then ditto build/bin updtest/new; else cp -R build/bin updtest/new; fi
+          cp wails.json updtest/wails.json
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('wails.json'));j.info.productVersion='0.0.1';fs.writeFileSync('wails.json',JSON.stringify(j,null,2))"
+          wails build -s -skipbindings -tags "updatetest ${{ steps.tags.outputs.tags }}"
+          cp updtest/wails.json wails.json
+          if [ "$RUNNER_OS" = macOS ]; then ditto build/bin updtest/old; else cp -R build/bin updtest/old; fi
+      - name: Test the update (macOS)
+        if: runner.os == 'macOS'
+        timeout-minutes: 4
+        run: |
+          mkdir updtest/apps && ditto updtest/old/mormiview.app updtest/apps/mormiview.app
+          python3 scripts/test_update.py updtest/apps/mormiview.app/Contents/MacOS/mormiview updtest/new/mormiview.app/Contents/MacOS/mormiview dist '${{ steps.version.outputs.version }}' --limited
+          codesign --verify --deep --strict updtest/apps/mormiview.app
+      - name: Test the update (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 6
+        run: |
+          v='${{ steps.version.outputs.version }}'
+          sudo apt-get install -y xvfb
+          mkdir updtest/apps && cp updtest/old/mormiview updtest/apps/
+          xvfb-run -a python3 scripts/test_update.py updtest/apps/mormiview updtest/new/mormiview dist "$v" --limited
+          # a copy of the .deb: the system's password question is stood in for by sudo
+          fpm -s dir -n mormiview -v 0.0.1 --architecture amd64 -t deb -p updtest/old.deb updtest/old/mormiview=/usr/bin/mormiview
+          sudo apt-get install -y ./updtest/old.deb
+          mkdir updtest/path && printf '#!/bin/sh\nexec sudo "$@"\n' > updtest/path/pkexec && chmod +x updtest/path/pkexec
+          PATH="$PWD/updtest/path:$PATH" xvfb-run -a python3 scripts/test_update.py /usr/bin/mormiview updtest/new/mormiview dist "$v"
+          [ "$(dpkg-query -W -f='${Version}' mormiview)" = "$v" ] || { echo "the package was not updated"; exit 1; }
+      - name: Test the update (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $v = '${{ steps.version.outputs.version }}'; $new = "$PWD\updtest\new\mormiview.exe"; $old = "$PWD\updtest\old\mormiview.exe"
+          $env:MORMIVIEW_UPDATE_SERVER = 'http://127.0.0.1:8765'
+          $installed = "$env:LOCALAPPDATA\Programs\mormiview"
+          function Server($more) { $script:srv = Start-Process python -ArgumentList (@('scripts\update_test_server.py', 'dist', $v, '8765') + $more) -PassThru -WindowStyle Hidden; Start-Sleep 2 }
+          function Test($what, $a) { Write-Host "=== $what"; & scripts\test_windows_update.ps1 -Expect $v -NewExe $new -Seconds 60 @a; if ($LASTEXITCODE) { $script:failed = $true } }
+          Server @('--limited')
+          Start-Process (Get-Item dist\mormiview-setup-*.exe).FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          Copy-Item $old "$installed\mormiview.exe" -Force
+          Test 'a copy of the installer, another window open' @{ Exe = "$installed\mormiview.exe"; ExtraWindows = 1; Menu = $true }
+          New-Item -ItemType Directory updtest\zip | Out-Null; Copy-Item $old updtest\zip
+          Test 'a copy from the zip, another window open' @{ Exe = "$PWD\updtest\zip\mormiview.exe"; ExtraWindows = 1; Menu = $true }
+          # the next start removes what the update moved aside
+          $p = Start-Process "$PWD\updtest\zip\mormiview.exe" -PassThru; Start-Sleep 5; Stop-Process -Id $p.Id -Force
+          if (Get-ChildItem updtest\zip -Filter 'mormiview-old-*') { Write-Host 'PROBLEM: the old program was not removed'; $failed = $true }
+          Start-Process (Get-Item "$installed\unins*.exe").FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait; Start-Sleep 5
+          New-Item -ItemType Directory updtest\locked | Out-Null; Copy-Item $old updtest\locked
+          icacls updtest\locked /deny "$($env:USERNAME):(WD,AD,DC)" | Out-Null
+          Test 'a copy in a folder that cannot be changed' @{ Exe = "$PWD\updtest\locked\mormiview.exe"; Dest = "$installed\mormiview.exe" }
+          icacls updtest\locked /remove:d $env:USERNAME | Out-Null
+          Stop-Process -Id $srv.Id -Force
+          if ($failed) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}

@@ -86,6 +86,7 @@ question that has no answer queued is answered with the safe one (Cancel, No, no
 | `large` (a big clipboard picture) | `new`, `over`, `cancel` |
 | `delete` | `yes`, `no` |
 | `quit` (Esc twice on the home screen) | `yes`, `no` |
+| `update` (Check for updates and its reminder) | the label of a button: `Check now`, `Install and restart`, `Not now`, `Try again`, `Close` |
 | `open` | the path of the picture the Open dialog returns |
 | `save` | the path the Save dialog returns |
 

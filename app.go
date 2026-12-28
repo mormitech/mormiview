@@ -52,7 +52,7 @@ type App struct {
 	lastNew     time.Time        // the same for a new window
 	deleting    bool             // the question about deleting a picture is open
 	saving      bool             // the Save As dialog is open
-	updating    int              // Check for Updates: 1 while it runs, 2 once an update is staged and the app quits (update.go)
+	updating    int              // Check for Updates: 1 while it runs, 2 once an update is installed and the app quits (update.go)
 	spawned     int              // the windows this one started, so that each opens a little further down and right
 	cascade     int              // --cascade: how many steps of that this window was started at
 
@@ -110,6 +110,7 @@ func (a *App) startup(ctx context.Context) {
 			fmt.Fprintln(os.Stderr, "mormiview: control mode on", addr)
 		}
 	}
+	go removeOldCopies() // what an update moved aside (update_windows.go)
 	go a.remindUpdates() // the weekly reminder, when it is on (update_remind.go)
 }
 

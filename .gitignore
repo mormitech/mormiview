@@ -11,3 +11,4 @@ __pycache__/
 frontend/dist-web
 frontend/web/public/mormiview.wasm
 frontend/web/wasm_exec.js
+/updtest/

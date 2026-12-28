@@ -1,20 +1,23 @@
 package main
 
-// Check for updates (Help, on every system), the same feature as mormiCommander's.
+// Check for updates (Help, on every system).
 // Only when the user chooses the command, the app asks GitHub for the latest published release of mormitech/mormiview
 // (internal/update) and says what it found. If there is a newer version, the user may have it downloaded and installed;
 // nothing is downloaded or installed without that second choice, and nothing goes online in the background.
 //
-// Installing: the package is checked against the release's SHA256SUMS.txt and staged next to the running copy, then a
-// small helper waits for this window's process to quit, puts the new copy in place and starts it.
+// The app always does the update itself: it never sends the user to a web page. The package is checked against the release's
+// SHA256SUMS.txt, the running copy is moved aside (every system lets a running program be renamed), the new one is put in its
+// place and started, and this window closes. No helper program, script or console window is involved, and when a step fails
+// the old copy is put back and the reason is shown.
 //
-//   - macOS: the .app bundle is swapped for the one in the release zip (the old one is kept until the new one is in
-//     place, and put back if that fails). The folder holding the bundle must be writable (as /Applications is for an
-//     admin user).
-//   - Windows: the release installer runs silently (/SILENT: a progress window, no questions) for a copy that the
-//     installer put in place (the per-user folder); a copy run from the zip gets the releases page instead.
-//   - Linux: the program file from the tar.gz replaces the running one when its folder is writable (a tar.gz copy);
-//     a copy from the .deb or .rpm, owned by the system, gets the releases page instead.
+//   - macOS: the .app bundle is swapped for the one in the release zip. In a folder that only an administrator can change, the
+//     system asks for the password. A copy that runs from the disk image (or that macOS runs from a hidden read-only place, as
+//     it does with a fresh download) cannot be changed: the new version goes to the Applications folder.
+//   - Windows: a copy of the installer is updated by the new installer (a progress window, no questions); a copy from the zip
+//     (or Scoop) gets the program of the new zip. If its folder cannot be changed, the installer puts the new version in the
+//     user's own programs folder.
+//   - Linux: the program file is swapped; a .deb or .rpm copy is updated with the new package, for which the system asks for
+//     the password.
 //
 // mormiView has one process per window: the other windows keep running the old version until they are closed.
 
@@ -33,16 +36,12 @@ import (
 	"mormiview/internal/update"
 )
 
-// releasesPage is where a release can be downloaded by hand.
-const releasesPage = "https://github.com/" + update.Repo + "/releases/latest"
-
 // updateInfo is what a check found.
 type updateInfo struct {
 	Current    string // the running version
 	Latest     string // the newest release's version
 	Newer      bool   // Latest is newer than Current
-	Page       string // the release's web page
-	CanInstall bool   // the app can install it itself (otherwise: the release page)
+	CanInstall bool   // there is a package for this copy
 	Why        string // why it cannot install it, when CanInstall is false
 }
 
@@ -70,10 +69,7 @@ func checkUpdate() (updateInfo, update.Release, error) {
 	if err != nil {
 		return updateInfo{Current: updateNow()}, rel, err
 	}
-	info := updateInfo{Current: updateNow(), Latest: rel.Version(), Page: rel.Page}
-	if info.Page == "" {
-		info.Page = releasesPage
-	}
+	info := updateInfo{Current: updateNow(), Latest: rel.Version()}
 	info.Newer = update.Newer(info.Latest, info.Current)
 	if info.Newer {
 		_, why := installPlan(rel)
@@ -82,52 +78,34 @@ func checkUpdate() (updateInfo, update.Release, error) {
 	return info, rel, nil
 }
 
-// installTarget is what an install replaces: the .app bundle (macOS), the program file (Linux) or the installed
-// program (Windows), plus the release file it needs.
+// installTarget is what an install replaces and with which file of the release.
 type installTarget struct {
 	pkg  update.Asset
-	dest string
+	kind update.Kind
+	dest string // the .app bundle (macOS) or the program file: replaced, and started afterwards
+	note string // what the question adds, when something is out of the ordinary ("" otherwise)
 }
 
 // installPlan works out what an install of rel would replace; the second answer says why it cannot ("" when it can).
 func installPlan(rel update.Release) (installTarget, string) {
-	name := update.PackageName(runtime.GOOS, runtime.GOARCH, rel.Version())
-	if name == "" {
-		return installTarget{}, "There is no package for this computer."
-	}
-	a, ok := rel.Asset(name)
-	if !ok {
-		return installTarget{}, "The release has no " + name + "."
-	}
-	if _, ok := rel.Asset("SHA256SUMS.txt"); !ok {
-		return installTarget{}, "The release has no checksums to check the download against."
-	}
 	exe, err := updateExe()
 	if err != nil {
 		return installTarget{}, "The running program could not be found."
 	}
-	switch runtime.GOOS {
-	case "darwin":
-		app := bundleOf(exe)
-		if app == "" {
-			return installTarget{}, "mormiView is not running from an .app bundle."
-		}
-		if !dirWritable(filepath.Dir(app)) {
-			return installTarget{}, "The folder " + filepath.Dir(app) + " cannot be written to."
-		}
-		return installTarget{pkg: a, dest: app}, ""
-	case "windows":
-		if !installedByInstaller(exe) {
-			return installTarget{}, "This copy was not installed by the installer (a copy from the zip)."
-		}
-		return installTarget{pkg: a, dest: exe}, ""
-	case "linux":
-		if !dirWritable(filepath.Dir(exe)) {
-			return installTarget{}, "The folder " + filepath.Dir(exe) + " cannot be written to (installed from a package?)."
-		}
-		return installTarget{pkg: a, dest: exe}, ""
+	t := planFor(exe) // (update_unix.go, update_windows.go)
+	name := update.PackageName(runtime.GOOS, runtime.GOARCH, rel.Version(), t.kind)
+	if name == "" {
+		return installTarget{}, "There is no package of it for this computer."
 	}
-	return installTarget{}, "There is no package for this computer."
+	a, ok := rel.Asset(name)
+	if !ok {
+		return installTarget{}, "The release has no " + name + " yet. Try again later."
+	}
+	if _, ok := rel.Asset("SHA256SUMS.txt"); !ok {
+		return installTarget{}, "The release has no checksums to check the download against yet. Try again later."
+	}
+	t.pkg = a
+	return t, ""
 }
 
 // bundleOf is the .app bundle that holds the program file ("" when none does).
@@ -138,17 +116,6 @@ func bundleOf(exe string) string {
 		}
 	}
 	return ""
-}
-
-// installedByInstaller: the program is where the Windows installer puts it ({autopf}\mormiview for a per-user install,
-// that is %LOCALAPPDATA%\Programs\mormiview).
-func installedByInstaller(exe string) bool {
-	la := os.Getenv("LOCALAPPDATA")
-	if la == "" {
-		return false
-	}
-	want := filepath.Join(la, "Programs", "mormiview")
-	return strings.EqualFold(filepath.Clean(filepath.Dir(exe)), filepath.Clean(want))
 }
 
 // dirWritable tries to make (and remove) a file in dir.
@@ -163,40 +130,69 @@ func dirWritable(dir string) bool {
 	return true
 }
 
-// installUpdate downloads rel's package, checks it and gets it ready: a helper waits for this process to quit, then
-// puts the new version in place and starts it. progress is called now and then with the bytes so far and the size.
-func installUpdate(rel update.Release, progress func(done, total int64)) error {
+// installUpdate downloads rel's package, checks it and puts the new version in place. It answers what is to be started. progress
+// is called now and then with the bytes so far and the size, and with -1 when the download is there and the install begins.
+func installUpdate(rel update.Release, progress func(done, total int64)) (string, error) {
+	if progress == nil {
+		progress = func(int64, int64) {}
+	}
 	if !update.Newer(rel.Version(), updateNow()) {
-		return errors.New("this version is already the latest")
+		return "", errors.New("this version is already the latest")
 	}
 	t, why := installPlan(rel)
 	if why != "" {
-		return errors.New(why)
+		return "", errors.New(why)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 	sums, err := update.Sums(ctx, rel)
 	if err != nil {
-		return err
+		return "", err
 	}
 	sum := sums[t.pkg.Name]
 	if sum == "" {
-		return errors.New("SHA256SUMS.txt has no checksum for " + t.pkg.Name)
+		return "", errors.New("SHA256SUMS.txt has no checksum for " + t.pkg.Name)
 	}
 	dir, err := os.MkdirTemp("", "mormiview-update-")
 	if err != nil {
-		return err
+		return "", err
 	}
+	defer os.RemoveAll(dir)
 	file := filepath.Join(dir, t.pkg.Name)
 	if err := update.Download(ctx, t.pkg, sum, file, progress); err != nil {
-		os.RemoveAll(dir)
+		return "", err
+	}
+	progress(-1, 0)
+	if err := installPackage(t, file, dir); err != nil {
+		return "", err
+	}
+	return t.dest, nil
+}
+
+// swapPath puts fresh in the place of dest, which is moved to aside; when that fails, dest is back where it was. All three have to be
+// on one volume. A virus scanner may hold a new file for a moment, so each step is tried for a while.
+func swapPath(dest, fresh, aside string) error {
+	if err := renameSoon(dest, aside); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	if err := installStaged(t, file, dir); err != nil {
-		os.RemoveAll(dir)
+	if err := renameSoon(fresh, dest); err != nil {
+		if back := renameSoon(aside, dest); back != nil && !os.IsNotExist(back) {
+			return fmt.Errorf("%w (the old version is now %s)", err, aside)
+		}
 		return err
 	}
 	return nil
+}
+
+func renameSoon(from, to string) error {
+	var err error
+	for i := 0; i < 15; i++ {
+		if err = os.Rename(from, to); err == nil || os.IsNotExist(err) || runtime.GOOS != "windows" {
+			return err
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return err
 }
 
 // checkForUpdates is the menu command. The questions are the system's own message boxes (see updateAsk); the network
@@ -224,15 +220,26 @@ func (a *App) checkForUpdates() {
 	}()
 }
 
-// runUpdateCheck asks, downloads and stages; true when an update is ready and the app should quit.
+// runUpdateCheck asks, downloads, installs and starts the new version; true when the app should quit for it.
 func (a *App) runUpdateCheck() bool {
 	const title = "Check for updates"
-	a.updateProgress("Checking for updates…")
-	info, rel, err := checkUpdate()
-	a.updateProgress("")
-	if err != nil {
-		a.offerPage(title, "Could not check for updates: "+err.Error(), releasesPage)
+	if runtime.GOOS == "js" {
+		a.updateAsk(wruntime.InfoDialog, title, "The web version is always the latest one that this site has.", "OK", "", "")
 		return false
+	}
+	var info updateInfo
+	var rel update.Release
+	for {
+		var err error
+		a.updateProgress("Checking for updates…")
+		info, rel, err = checkUpdate()
+		a.updateProgress("")
+		if err == nil {
+			break
+		}
+		if !a.tryAgain(title, "Could not check for updates: "+err.Error()) {
+			return false
+		}
 	}
 	if !info.Newer {
 		a.updateAsk(wruntime.InfoDialog, title, fmt.Sprintf("mormiView %s is the latest version.", info.Current), "OK", "", "")
@@ -240,36 +247,49 @@ func (a *App) runUpdateCheck() bool {
 	}
 	avail := fmt.Sprintf("mormiView %s is available (you have %s).", info.Latest, info.Current)
 	if !info.CanInstall {
-		a.offerPage(title, avail+"\n\n"+info.Why+" Download it from the releases page.", info.Page)
+		a.updateAsk(wruntime.InfoDialog, title, avail+"\n\n"+info.Why, "OK", "", "")
 		return false
 	}
-	switch a.updateAsk(wruntime.QuestionDialog, "Update available",
+	t, _ := installPlan(rel)
+	if t.note != "" {
+		avail += "\n\n" + t.note
+	}
+	if a.updateAsk(wruntime.QuestionDialog, "Update available",
 		avail+"\n\nDownload and install it now? This window closes and opens again with the new version; other mormiView windows keep the old one until they are closed.",
-		"Install and restart", "Not now", "Release notes") {
-	case "Release notes":
-		a.openURL(info.Page)
-		return false
-	case "Install and restart":
-	default:
+		"Install and restart", "Not now", "") != "Install and restart" {
 		return false
 	}
-	if !a.discardOK("install the update") {
-		return false
-	}
-	err = installUpdate(rel, func(done, total int64) {
-		if total > 0 {
-			a.updateProgress(fmt.Sprintf("Downloading the update… %d%%", done*100/total))
-		} else {
-			a.updateProgress(fmt.Sprintf("Downloading the update… %.1f MB", float64(done)/1048576))
-		}
-	})
-	if err != nil {
+	var dest string
+	for {
+		var err error
+		dest, err = installUpdate(rel, func(done, total int64) {
+			switch {
+			case done < 0:
+				a.updateProgress("Installing the update…")
+			case total > 0:
+				a.updateProgress(fmt.Sprintf("Downloading the update… %d%%", done*100/total))
+			default:
+				a.updateProgress(fmt.Sprintf("Downloading the update… %.1f MB", float64(done)/1048576))
+			}
+		})
 		a.updateProgress("")
-		a.offerPage(title, "The update could not be installed: "+err.Error(), info.Page)
+		if err == nil {
+			break
+		}
+		if !a.tryAgain(title, "The update could not be installed: "+err.Error()+"\n\nmormiView "+info.Current+" is still in place.") {
+			return false
+		}
+	}
+	// The new version is in place. Unsaved changes are asked about now, not before the download: the picture could be changed meanwhile.
+	if !a.discardOK("restart with the new version") {
+		a.updateAsk(wruntime.InfoDialog, title, fmt.Sprintf("mormiView %s is installed. This window stays open with the old version; the next one you open is the new one.", info.Latest), "OK", "", "")
 		return false
 	}
-	a.updateProgress("Restarting with the new version…")
 	a.SaveWindow()
+	if err := startUpdated(dest); err != nil {
+		a.updateAsk(wruntime.WarningDialog, title, fmt.Sprintf("mormiView %s is installed, but it could not be started: %v. Close this window and open mormiView again.", info.Latest, err), "OK", "", "")
+		return false
+	}
 	return true
 }
 
@@ -285,17 +305,9 @@ func (a *App) updateProgress(s string) {
 	wruntime.WindowSetTitle(a.ctx, s+" – mormiView")
 }
 
-// offerPage says what went wrong (or why the app cannot install) and offers the releases page.
-func (a *App) offerPage(title, msg, page string) {
-	if a.updateAsk(wruntime.WarningDialog, title, msg, "Open the releases page", "Close", "") == "Open the releases page" {
-		a.openURL(page)
-	}
-}
-
-func (a *App) openURL(u string) {
-	if a.ctx != nil {
-		wruntime.BrowserOpenURL(a.ctx, u)
-	}
+// tryAgain says what went wrong and asks whether to try once more.
+func (a *App) tryAgain(title, msg string) bool {
+	return a.updateAsk(wruntime.WarningDialog, title, msg, "Try again", "Close", "") == "Try again"
 }
 
 // updateAsk shows a message box and answers the label of the button chosen ("" when it was closed). yes is the first
@@ -339,7 +351,7 @@ func (a *App) updateAsk(kind wruntime.DialogType, title, msg, yes, no, extra str
 	return no
 }
 
-// quittingForUpdate: an update is staged and the app quits for it (the unsaved changes were asked about already).
+// quittingForUpdate: an update is installed, the new version starts and the app quits for it (the unsaved changes were asked about already).
 func (a *App) quittingForUpdate() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

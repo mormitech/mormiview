@@ -3,6 +3,21 @@
 All notable changes to mcView are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the [releases](https://github.com/mormitech/mcview/releases).
 
+## 0.62.0 – 2026-12-28
+
+### Changed
+
+- *Help → Check for updates* always does the update itself and never sends you to a web page. A Windows copy from the zip or from Scoop, a Linux .deb or .rpm copy, and a copy in a folder that only an administrator can change (the system asks for the password) are updated too. A Mac copy that runs from the disk image puts the new version in the Applications folder; a Windows copy in a folder that cannot be changed installs it in your own programs folder. When something fails, the message says what, offers **Try again**, and the old version stays in place.
+- The **Release notes** button is gone from the question.
+
+### Fixed
+
+- Windows: the update starts no command prompt any more. The old way (a batch file after the app had quit) could leave a console window open that never went away, with nothing updated (0.59.0).
+- Windows: an update no longer closes the other mormiView windows, with what was not saved in them.
+- Windows: scanning, printing and the Claude Code chat no longer open a console window.
+- Checking for updates works when GitHub answers "403 Forbidden", as it does after many checks from one internet address.
+- Changes made to an image while the update downloads are asked about before the window closes.
+
 ## 0.61.0 – 2026-12-27
 
 ### Added

@@ -87,7 +87,9 @@ func (a *App) ChatInfo() map[string]any {
 	info["claude"] = true
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, claude, "auth", "status").Output()
+	status := exec.CommandContext(ctx, claude, "auth", "status")
+	hideWindow(status)
+	out, err := status.Output()
 	var st struct {
 		LoggedIn         bool   `json:"loggedIn"`
 		AuthMethod       string `json:"authMethod"`
@@ -123,6 +125,7 @@ func (a *App) ChatLogin() error {
 		return fmt.Errorf("the sign-in is open already: finish it in the browser")
 	}
 	cmd := exec.Command(claude, "auth", "login", "--claudeai")
+	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		a.chat.mu.Unlock()
@@ -194,6 +197,7 @@ func (a *App) ChatSend(text string) error {
 		return fmt.Errorf("an answer is being written: wait for it, or stop it")
 	}
 	cmd := exec.Command(claude, chatArgs(a.chat.session, file, !loadAI().NoWeb)...)
+	hideWindow(cmd)
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(text)
 	out, err := cmd.StdoutPipe()

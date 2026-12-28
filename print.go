@@ -41,6 +41,7 @@ func (a *App) PrintPNG(b64 string) (string, error) {
 		os.RemoveAll(dir)
 		return "", errors.New("printing is not available on this system")
 	}
+	hideWindow(cmd)
 	out, err := cmd.CombinedOutput()
 	go func() { time.Sleep(2 * time.Minute); os.RemoveAll(dir) }() // (the spooler may still read the file for a while)
 	if err != nil {
