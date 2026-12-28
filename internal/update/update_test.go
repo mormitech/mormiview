@@ -36,15 +36,22 @@ func TestNewer(t *testing.T) {
 }
 
 func TestPackageName(t *testing.T) {
-	for _, c := range []struct{ goos, goarch, want string }{
-		{"darwin", "arm64", "mormiview-1.2.3-macos-arm64.zip"},
-		{"darwin", "amd64", ""}, // (no Intel build)
-		{"windows", "amd64", "mormiview-setup-1.2.3-windows-x64.exe"},
-		{"linux", "amd64", "mormiview-1.2.3-linux-x64.tar.gz"},
-		{"linux", "arm64", ""},
-		{"plan9", "amd64", ""},
+	for _, c := range []struct {
+		goos, goarch string
+		kind         Kind
+		want         string
+	}{
+		{"darwin", "arm64", Program, "mormiview-1.2.3-macos-arm64.zip"},
+		{"darwin", "amd64", Program, ""}, // (no Intel build)
+		{"windows", "amd64", Program, "mormiview-1.2.3-windows-x64.zip"},
+		{"windows", "amd64", Setup, "mormiview-setup-1.2.3-windows-x64.exe"},
+		{"linux", "amd64", Program, "mormiview-1.2.3-linux-x64.tar.gz"},
+		{"linux", "amd64", Deb, "mormiview-1.2.3-linux-amd64.deb"},
+		{"linux", "amd64", RPM, "mormiview-1.2.3-linux-x86_64.rpm"},
+		{"linux", "arm64", Program, ""},
+		{"plan9", "amd64", Program, ""},
 	} {
-		if got := PackageName(c.goos, c.goarch, "1.2.3"); got != c.want {
+		if got := PackageName(c.goos, c.goarch, "1.2.3", c.kind); got != c.want {
 			t.Errorf("%s/%s: %q, want %q", c.goos, c.goarch, got, c.want)
 		}
 	}
@@ -66,7 +73,8 @@ func TestParseSums(t *testing.T) {
 
 func TestGetOnlyReleaseAddresses(t *testing.T) {
 	for _, u := range []string{"https://example.com/x", "https://api.github.com/repos/other/repo/releases/latest",
-		"https://github.com/other/repo/releases/download/v1/x.zip", "http://api.github.com/repos/" + Repo + "/releases/latest"} {
+		"https://github.com/other/repo/releases/download/v1/x.zip", "http://api.github.com/repos/" + Repo + "/releases/latest",
+		"https://github.com/" + Repo + "/releases/latest/x", "https://mormitech.com/"} {
 		if _, err := get(context.Background(), u); err == nil || !strings.Contains(err.Error(), "not a release address") {
 			t.Errorf("get(%s) = %v", u, err)
 		}
@@ -126,5 +134,38 @@ func TestLatestSumsDownload(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "bad.zip")); err == nil {
 		t.Error("the damaged download was left behind")
+	}
+}
+
+// GitHub's API takes few questions an hour from one address (403 then): the version comes from where "the latest release" leads.
+func TestLatestWithoutTheAPI(t *testing.T) {
+	to := "/releases/tag/v9.9.9"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/releases/latest":
+			http.Redirect(w, r, to, http.StatusFound)
+		case "/releases/tag/v9.9.9", "/login", "/releases/tag/nightly":
+		default:
+			http.Error(w, "rate limit exceeded", http.StatusForbidden)
+		}
+	}))
+	defer srv.Close()
+	oldAPI, oldDL, oldWeb := apiBase, dlBase, webBase
+	apiBase, dlBase, webBase = srv.URL+"/api", srv.URL+"/releases/download/", srv.URL+"/releases/"
+	defer func() { apiBase, dlBase, webBase = oldAPI, oldDL, oldWeb }()
+
+	rel, err := Latest(context.Background())
+	if err != nil || rel.Version() != "9.9.9" {
+		t.Fatalf("%+v %v", rel, err)
+	}
+	for _, name := range []string{"SHA256SUMS.txt", "mormiview-9.9.9-windows-x64.zip", "mormiview-setup-9.9.9-windows-x64.exe", "mormiview-9.9.9-macos-arm64.zip"} {
+		if a, ok := rel.Asset(name); !ok || a.URL != srv.URL+"/releases/download/v9.9.9/"+name {
+			t.Errorf("%s: %+v", name, a)
+		}
+	}
+	for _, to = range []string{"/login", "/releases/tag/nightly"} {
+		if rel, err := Latest(context.Background()); err == nil || !strings.Contains(err.Error(), "403") {
+			t.Errorf("%s: %+v %v, want the API's own error", to, rel, err)
+		}
 	}
 }

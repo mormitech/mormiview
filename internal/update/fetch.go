@@ -15,11 +15,12 @@ import (
 var (
 	apiBase = "https://api.github.com"
 	dlBase  = "https://github.com/" + Repo + "/releases/download/"
+	webBase = "https://github.com/" + Repo + "/releases/"
 )
 
 // allowedURL: the only addresses get asks for, the release list of the repository and its release files.
 func allowedURL(u string) bool {
-	return strings.HasPrefix(u, apiBase+"/repos/"+Repo+"/releases/") || strings.HasPrefix(u, dlBase)
+	return strings.HasPrefix(u, apiBase+"/repos/"+Repo+"/releases/") || strings.HasPrefix(u, dlBase) || u == webBase+"latest"
 }
 
 // redirectHosts are where GitHub sends a download on to (its file storage).
@@ -34,8 +35,17 @@ func redirectAllowed(u *url.URL) bool {
 	return h == "github.com" || h == "api.github.com" || strings.HasSuffix(h, ".githubusercontent.com")
 }
 
-// get is the package's one request: a GET of an allowed address, answering the body of a 200 response.
+// get is a GET of an allowed address, answering the body of a 200 response.
 func get(ctx context.Context, u string) (io.ReadCloser, error) {
+	resp, err := request(ctx, u)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Body, nil
+}
+
+// request is the package's one network function.
+func request(ctx context.Context, u string) (*http.Response, error) {
 	if !allowedURL(u) {
 		return nil, fmt.Errorf("not a release address: %s", u)
 	}
@@ -67,5 +77,20 @@ func get(ctx context.Context, u string) (io.ReadCloser, error) {
 		}
 		return nil, fmt.Errorf("GitHub answered %s", resp.Status)
 	}
-	return resp.Body, nil
+	return resp, nil
+}
+
+// latestTag asks GitHub's website for the newest release: its address for "the latest" leads to the one of that release
+// (…/releases/tag/v1.2.3). Only the address is read, not the page.
+func latestTag(ctx context.Context) (string, error) {
+	resp, err := request(ctx, webBase+"latest")
+	if err != nil {
+		return "", err
+	}
+	resp.Body.Close()
+	tag, ok := strings.CutPrefix(resp.Request.URL.String(), webBase+"tag/")
+	if _, isVersion := parts(tag); !ok || !isVersion || strings.ContainsAny(tag, "/?#%") {
+		return "", errors.New("no release found on GitHub")
+	}
+	return tag, nil
 }

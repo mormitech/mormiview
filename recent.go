@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v2/pkg/menu"
-	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // The pictures opened last: kept in recent.json in the user config dir (shared by all windows, which are programs of their own), the latest first.
@@ -153,6 +152,6 @@ func (a *App) fillRecentMenu() bool {
 // refreshRecentMenu rebuilds the menu when the list changed (this window, or another one, opened something).
 func (a *App) refreshRecentMenu() {
 	if a.fillRecentMenu() && a.ctx != nil {
-		wruntime.MenuUpdateApplicationMenu(a.ctx)
+		a.setMenu(nil)
 	}
 }

@@ -71,6 +71,7 @@ func (a *App) ScanImage() error {
 	if cmd == nil {
 		return errors.New("scanning is not available on this system")
 	}
+	hideWindow(cmd)
 	var out bytes.Buffer
 	cmd.Stderr = &out
 	if err := cmd.Run(); err != nil {

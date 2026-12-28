@@ -1,6 +1,6 @@
 // Package update finds the newest mormiView release on GitHub and downloads its package for this computer
-// (Check for Updates…, ported from mormiCommander). It only goes online when the user chooses that command: the one
-// network function is get in fetch.go.
+// (Check for updates, ported from mormiCommander). It only goes online when the user chooses that command: the one
+// network function is request in fetch.go.
 //
 // A release is the latest published (not draft, not pre-release) GitHub release of mormitech/mormiview. Its
 // packages are checked against the release's SHA256SUMS.txt before anything is installed.
@@ -51,8 +51,25 @@ func (r Release) Asset(name string) (Asset, bool) {
 	return Asset{}, false
 }
 
-// Latest reads the newest published release.
+// Latest finds the newest published release: from GitHub's API, or, when that does not answer (it takes 60 questions an hour from one
+// internet address, which a company or a hotel shares: "403 Forbidden"), from the address of the latest release.
 func Latest(ctx context.Context) (Release, error) {
+	r, err := latestFromAPI(ctx)
+	if err == nil {
+		return r, nil
+	}
+	tag, werr := latestTag(ctx)
+	if werr != nil {
+		return Release{}, err // (the first reason)
+	}
+	r = Release{Tag: tag}
+	for _, name := range append(packageNames(r.Version()), "SHA256SUMS.txt") {
+		r.Assets = append(r.Assets, Asset{Name: name, URL: dlBase + tag + "/" + name})
+	}
+	return r, nil
+}
+
+func latestFromAPI(ctx context.Context) (Release, error) {
 	var r Release
 	body, err := get(ctx, apiBase+"/repos/"+Repo+"/releases/latest")
 	if err != nil {
@@ -203,17 +220,47 @@ func Download(ctx context.Context, a Asset, sum, dst string, progress func(done,
 	return nil
 }
 
-// PackageName is the release file for a system, processor and version: the macOS zip (Apple silicon only), the
-// Windows installer or the Linux tar.gz ("" when there is none for that computer). The names are the ones
-// .github/workflows/build.yml gives the packages.
-func PackageName(goos, goarch, version string) string {
+// Kind is the form a copy of the program comes in, and so the kind of package that updates it.
+type Kind int
+
+const (
+	Program Kind = iota // the program alone: the macOS app (zip), the Windows zip, the Linux tar.gz
+	Setup               // the Windows installer
+	Deb                 // the Debian and Ubuntu package
+	RPM                 // the Fedora and openSUSE package
+)
+
+// PackageName is the release file of a kind for a system, processor and version ("" when there is none). The names are the
+// ones .github/workflows/build.yml gives the packages.
+func PackageName(goos, goarch, version string, kind Kind) string {
 	switch {
-	case goos == "darwin" && goarch == "arm64":
+	case goos == "darwin" && goarch == "arm64" && kind == Program:
 		return "mormiview-" + version + "-macos-arm64.zip"
-	case goos == "windows" && goarch == "amd64":
+	case goos == "windows" && goarch == "amd64" && kind == Program:
+		return "mormiview-" + version + "-windows-x64.zip"
+	case goos == "windows" && goarch == "amd64" && kind == Setup:
 		return "mormiview-setup-" + version + "-windows-x64.exe"
-	case goos == "linux" && goarch == "amd64":
+	case goos == "linux" && goarch == "amd64" && kind == Program:
 		return "mormiview-" + version + "-linux-x64.tar.gz"
+	case goos == "linux" && goarch == "amd64" && kind == Deb:
+		return "mormiview-" + version + "-linux-amd64.deb"
+	case goos == "linux" && goarch == "amd64" && kind == RPM:
+		return "mormiview-" + version + "-linux-x86_64.rpm"
 	}
 	return ""
+}
+
+// packageNames are all of them.
+func packageNames(version string) []string {
+	var out []string
+	for _, goos := range []string{"darwin", "windows", "linux"} {
+		for _, arch := range []string{"arm64", "amd64"} {
+			for _, k := range []Kind{Program, Setup, Deb, RPM} {
+				if n := PackageName(goos, arch, version, k); n != "" {
+					out = append(out, n)
+				}
+			}
+		}
+	}
+	return out
 }

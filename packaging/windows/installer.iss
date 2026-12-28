@@ -29,6 +29,10 @@ ChangesAssociations=yes
 Type: files; Name: "{app}\mcview.exe"
 Type: files; Name: "{userprograms}\mcView.lnk"
 
+; programs that an update moved aside while windows still ran them (update_windows.go)
+[UninstallDelete]
+Type: files; Name: "{app}\mormiview-old-*"
+
 [Files]
 Source: "..\..\build\bin\mormiview.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -112,10 +116,11 @@ begin
   Sleep(1500);
 end;
 
-// An upgrade replaces a file that may be in use, so close the running app first.
+// An upgrade replaces a file that may be in use, so close the running app first. Not when mormiView updates itself (/KEEPWINDOWS=1): it
+// has moved the running program out of the way, and closing its other windows would lose what is not saved in them.
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssInstall then StopMcprint;
+  if (CurStep = ssInstall) and (ExpandConstant('{param:KEEPWINDOWS|0}') <> '1') then StopMcprint;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
