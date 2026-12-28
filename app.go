@@ -52,6 +52,7 @@ type App struct {
 	lastNew     time.Time        // the same for a new window
 	deleting    bool             // the question about deleting a picture is open
 	saving      bool             // the Save As dialog is open
+	menuMu      sync.Mutex       // held while the menu bar changes
 	updating    int              // Check for Updates: 1 while it runs, 2 once an update is installed and the app quits (update.go)
 	spawned     int              // the windows this one started, so that each opens a little further down and right
 	cascade     int              // --cascade: how many steps of that this window was started at
@@ -115,8 +116,11 @@ func (a *App) startup(ctx context.Context) {
 }
 
 // reveal shows the window and the app. It is called at several steps of the start, because it is a race with macOS (see startup).
+//
+// Not on Windows: there Wails shows the window by itself once the page is loaded, and showing it before that moved the focus to a web view that
+// was not ready for it, which ended the program at once (about one start in twenty).
 func (a *App) reveal() {
-	if a.ctx == nil || a.mode != "" {
+	if a.ctx == nil || a.mode != "" || runtime.GOOS == "windows" {
 		return
 	}
 	wruntime.WindowShow(a.ctx)
@@ -151,9 +155,9 @@ func (a *App) SetMenuBar(show bool) {
 	pic := a.menuPic == 2
 	a.mu.Unlock()
 	if show {
-		wruntime.MenuSetApplicationMenu(a.ctx, a.shownMenu(pic))
+		a.setMenu(a.shownMenu(pic))
 	} else {
-		wruntime.MenuSetApplicationMenu(a.ctx, menu.NewMenu())
+		a.setMenu(menu.NewMenu())
 	}
 }
 
@@ -234,12 +238,36 @@ func (a *App) updateMenuItems() {
 	a.mu.Unlock()
 	if swap {
 		if !off {
-			wruntime.MenuSetApplicationMenu(a.ctx, a.shownMenu(pic == 2))
+			a.setMenu(a.shownMenu(pic == 2))
 		}
 		return
 	}
 	if changed {
-		wruntime.MenuUpdateApplicationMenu(a.ctx)
+		a.setMenu(nil)
+	}
+}
+
+// setMenu makes m the menu bar, or (nil) draws the one there is again. On Windows, Wails panics when the system refuses a menu at that moment,
+// as it can while the window is being made; the bar is not worth ending the program, with the picture in it: it is tried again.
+func (a *App) setMenu(m *menu.Menu) {
+	a.menuMu.Lock() // (one at a time: Wails builds the menu bar of Windows in tables that all of them share)
+	defer a.menuMu.Unlock()
+	try := func() (err any) {
+		defer func() { err = recover() }()
+		if m != nil {
+			wruntime.MenuSetApplicationMenu(a.ctx, m)
+		} else {
+			wruntime.MenuUpdateApplicationMenu(a.ctx)
+		}
+		return nil
+	}
+	for i := 0; i < 5; i++ {
+		err := try()
+		if err == nil {
+			return
+		}
+		trace("menu bar: %v", err)
+		time.Sleep(100 * time.Millisecond)
 	}
 }
 

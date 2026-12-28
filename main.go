@@ -70,6 +70,9 @@ func main() {
 	if !about { // the About window has no menu of its own
 		appMenuBar = appMenu(app)
 		app.menuBar = appMenuBar
+		pic := app.current().URL != ""
+		appMenuBar = app.shownMenu(pic) // (the right one from the start: changing it while the window is being made could end the program on Windows)
+		app.menuPic = 1 + boolInt(pic)
 	}
 
 	trace("wails.Run")

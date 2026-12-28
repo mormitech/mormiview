@@ -192,6 +192,11 @@ jobs:
           if (Test-Path $lnk) { throw 'Start menu entry left after uninstall' }
           if (Test-Path 'HKCU:\Software\Classes\Applications\mormiview.exe') { throw 'Open with entry left after uninstall' }
           Write-Host 'install, start and uninstall all work'
+      - name: Test that the app starts every time (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 4
+        shell: pwsh
+        run: scripts\test_windows_start.ps1 -Exe build\bin\mormiview.exe
       # Check for updates, for real: an old copy (version 0.0.1, built with the tag updatetest so that it asks a server on this computer
       # instead of GitHub) updates itself to the packages made above. The old window has to close, the new version has to run, other
       # windows have to stay, and no console window and no web page may show (see update.go).

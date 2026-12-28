@@ -14,6 +14,7 @@ and the versions are the [releases](https://github.com/mormitech/mcview/releases
 
 - Windows: the update starts no command prompt any more. The old way (a batch file after the app had quit) could leave a console window open that never went away, with nothing updated (0.59.0).
 - Windows: an update no longer closes the other mormiView windows, with what was not saved in them.
+- Windows: mormiView no longer closes by itself while it starts, which happened now and then (more often with several windows).
 - Windows: scanning, printing and the Claude Code chat no longer open a console window.
 - Checking for updates works when GitHub answers "403 Forbidden", as it does after many checks from one internet address.
 - Changes made to an image while the update downloads are asked about before the window closes.
